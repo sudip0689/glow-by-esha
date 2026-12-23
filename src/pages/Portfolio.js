@@ -28,6 +28,7 @@ function Portfolio() {
       if (error) return [collection.folder, []];
       return [collection.folder, (data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => ({
         name: item.name,
+        isVideo: /\\.(mp4|webm|mov)$/i.test(item.name),
         url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(collection.folder + '/' + item.name).data.publicUrl
       }))];
     })).then(entries => { if (active) setGallery(Object.fromEntries(entries)); });
@@ -82,9 +83,15 @@ function Portfolio() {
             </div>
             <div className="portfolio-clean-gallery">
               {photos.map((photo, index) => (
-                <button type="button" className="portfolio-clean-photo" key={photo.name} onClick={() => setPreview({ src: photo.url, alt: collection.title + ' makeup by Glow By Esha' })} aria-label={'View ' + collection.title + ' photo ' + (index + 1)}>
-                  <img src={photo.url} alt={collection.title + ' makeup by Glow By Esha'} loading="lazy" decoding="async" />
-                </button>
+                photo.isVideo ? (
+                  <div className="portfolio-clean-photo portfolio-clean-video" key={photo.name}>
+                    <video src={photo.url} controls playsInline preload="metadata" aria-label={collection.title + ' video by Glow By Esha'} />
+                  </div>
+                ) : (
+                  <button type="button" className="portfolio-clean-photo" key={photo.name} onClick={() => setPreview({ src: photo.url, alt: collection.title + ' makeup by Glow By Esha' })} aria-label={'View ' + collection.title + ' photo ' + (index + 1)}>
+                    <img src={photo.url} alt={collection.title + ' makeup by Glow By Esha'} loading="lazy" decoding="async" />
+                  </button>
+                )
               ))}
             </div>
             {!photos.length && <p className="collection-empty">নতুন ছবি খুব শীঘ্রই যোগ করা হবে।</p>}
