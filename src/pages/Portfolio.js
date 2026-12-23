@@ -28,7 +28,7 @@ function Portfolio() {
       if (error) return [collection.folder, []];
       return [collection.folder, (data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => ({
         name: item.name,
-        isVideo: /\\.(mp4|webm|mov)$/i.test(item.name),
+        isVideo: /\.(mp4|webm|mov)$/i.test(item.name),
         url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(collection.folder + '/' + item.name).data.publicUrl
       }))];
     })).then(entries => { if (active) setGallery(Object.fromEntries(entries)); });
