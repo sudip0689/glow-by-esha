@@ -39,6 +39,7 @@ function Admin() {
     if (error) setMessage(error.message);
     else setPhotos((data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => ({
       name: item.name,
+      isVideo: /\\.(mp4|webm|mov)$/i.test(item.name),
       url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(folder + '/' + item.name).data.publicUrl
     })));
     setLoading(false);
@@ -60,22 +61,25 @@ function Admin() {
 
   const upload = async (event) => {
     event.preventDefault();
-    if (!files.length) return setMessage('Choose at least one photo first.');
+    if (!files.length) return setMessage('Choose at least one photo or MP4 video first.');
     setLoading(true); setMessage('');
     let uploaded = 0;
     for (const file of files) {
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) {
-        setMessage(file.name + ' skipped: use JPG, PNG or WEBP up to 20 MB.');
+      const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+      const isVideo = file.type === 'video/mp4' || /\\.mp4$/i.test(file.name);
+      if ((!isImage && !isVideo) || file.size > 20 * 1024 * 1024) {
+        setMessage(file.name + ' skipped: use JPG, PNG, WEBP or MP4 up to 20 MB.');
         continue;
       }
       const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-');
       const path = folder + '/' + Date.now() + '-' + safeName;
-      const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+      const contentType = isVideo ? 'video/mp4' : file.type;
+      const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType, upsert: false });
       if (error) setMessage(file.name + ': ' + error.message);
       else uploaded += 1;
     }
     setFiles([]); event.target.reset();
-    if (uploaded) setMessage(uploaded + ' photo(s) uploaded successfully.');
+    if (uploaded) setMessage(uploaded + ' file(s) uploaded successfully.');
     await loadPhotos();
     setLoading(false);
   };
@@ -122,7 +126,7 @@ function Admin() {
   return (
     <main className="esha-admin">
       <header className="admin-header">
-        <div><p className="admin-eyebrow">GLOW BY ESHA · PRIVATE STUDIO</p><h1>Photo manager</h1><p>Manage each bridal story separately.</p></div>
+        <div><p className="admin-eyebrow">GLOW BY ESHA · PRIVATE STUDIO</p><h1>Gallery manager</h1><p>Manage photographs and videos for each bridal story.</p></div>
         <button className="admin-logout" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </header>
       <section className="admin-panel">
@@ -131,22 +135,22 @@ function Admin() {
           {folders.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
         <form className="admin-upload" onSubmit={upload}>
-          <label htmlFor="photo-files">Add photographs</label>
-          <input id="photo-files" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => setFiles(Array.from(e.target.files || []))} />
-          <small>JPG, PNG or WEBP · Maximum 10 MB per photo</small>
-          <button type="submit" disabled={loading || !files.length}>{loading ? 'Please wait…' : 'Upload selected photos'}</button>
+          <label htmlFor="photo-files">Add photographs or video</label>
+          <input id="photo-files" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,.mp4" multiple onChange={e => setFiles(Array.from(e.target.files || []))} />
+          <small>JPG, PNG, WEBP or MP4 · Maximum 20 MB per file</small>
+          <button type="submit" disabled={loading || !files.length}>{loading ? 'Please wait…' : 'Upload selected files'}</button>
         </form>
         {message && <p className="admin-message" role="status">{message}</p>}
       </section>
       <section className="admin-library">
-        <div className="admin-library-heading"><h2>Published photographs</h2><span>{photos.length} photos</span></div>
+        <div className="admin-library-heading"><h2>Published media</h2><span>{photos.length} files</span></div>
         {loading && !photos.length ? <p>Loading photos…</p> : photos.length ? (
           <div className="admin-photo-grid">{photos.map(photo => (
             <article className="admin-photo" key={photo.name}>
-              <img src={photo.url} alt={photo.name} />
+              {photo.isVideo ? <video src={photo.url} controls playsInline preload="metadata" /> : <img src={photo.url} alt={photo.name} />}
               <p title={photo.name}>{photo.name.replace(/^\d+-/, '')}</p>
-              <button type="button" onClick={() => setMeetEshaPortrait(photo.name)} disabled={loading}>Use for Meet Esha</button>
-              <button onClick={() => removePhoto(photo.name)}>Delete photo</button>
+              {!photo.isVideo && <button type="button" onClick={() => setMeetEshaPortrait(photo.name)} disabled={loading}>Use for Meet Esha</button>}
+              <button onClick={() => removePhoto(photo.name)}>Delete {photo.isVideo ? 'video' : 'photo'}</button>
             </article>
           ))}</div>
         ) : <p>No photos in this collection yet. Upload the first one above.</p>}
