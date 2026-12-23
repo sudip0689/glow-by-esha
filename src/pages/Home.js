@@ -7,6 +7,7 @@ import { supabase, PHOTO_BUCKET } from '../lib/supabase';
 function Home() {
   const [homePhotos, setHomePhotos] = useState({ red: [], white: [] });
   const [royalPhotos, setRoyalPhotos] = useState([]);
+  const [royalVideo, setRoyalVideo] = useState(null);
   const [servicePhotos, setServicePhotos] = useState([]);
   const [photosLoaded, setPhotosLoaded] = useState(false);
   const [activeVideo, setActiveVideo] = useState(null);
@@ -16,15 +17,16 @@ function Home() {
     let active = true;
     Promise.all(['person-1-red', 'person-2-white', 'other-photos', 'royal-bengali-bride'].map(async folder => {
       const { data } = await supabase.storage.from(PHOTO_BUCKET).list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
-      return (data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(folder + '/' + item.name).data.publicUrl);
+      return (data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => ({ name: item.name, url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(folder + '/' + item.name).data.publicUrl, isVideo: /\\.(mp4|webm|mov)$/i.test(item.name) }));
     })).then(([red, white, other, royal]) => {
       if (active) {
-        setHomePhotos({ red, white });
-        setRoyalPhotos(royal);
+        setHomePhotos({ red: red.map(item => item.url), white: white.map(item => item.url) });
+        setRoyalPhotos(royal.filter(item => !item.isVideo).map(item => item.url));
+        setRoyalVideo(royal.find(item => item.name === '1798006801233-821040.mp4') || royal.find(item => item.isVideo) || null);
         // Storage listing order is Party, Bridal, Special; map each photo to its correct service.
         setServicePhotos(other.slice(-3));
       }
-    }).catch(() => { if (active) { setHomePhotos({ red: [], white: [] }); setRoyalPhotos([]); setServicePhotos([]); } }).finally(() => { if (active) setPhotosLoaded(true); });
+    }).catch(() => { if (active) { setHomePhotos({ red: [], white: [] }); setRoyalPhotos([]); setRoyalVideo(null); setServicePhotos([]); } }).finally(() => { if (active) setPhotosLoaded(true); });
     return () => { active = false; };
   }, []);
   // Use the three latest photos uploaded by Esha for the service categories.
@@ -104,6 +106,10 @@ function Home() {
             <div className="film-video-wrap">{activeVideo === "LG1z4GUeZBI" ? <iframe src="https://www.youtube-nocookie.com/embed/LG1z4GUeZBI?autoplay=1&rel=0&controls=1&fs=1&playsinline=0&iv_load_policy=3" title="The Elegant Bride — Glow By Esha" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /> : <button className="film-preview" onClick={() => setActiveVideo("LG1z4GUeZBI")} aria-label="Play The Elegant Bride"><img src="https://img.youtube.com/vi/LG1z4GUeZBI/hqdefault.jpg" alt="The elegant bride video preview" /><span className="film-play">▶</span></button>}</div>
             <div className="film-caption"><span className="film-index">02 / BRIDAL</span><h3>The elegant bride</h3></div>
           </article>
+          {royalVideo && <article className="film-card">
+            <div className="film-video-wrap home-storage-film"><video src={royalVideo.url} controls playsInline preload="metadata" aria-label="Royal Bengali Bride by Glow By Esha" /></div>
+            <div className="film-caption"><span className="film-index">03 / ROYAL BRIDAL</span><h3>The Royal Bengali Bride</h3></div>
+          </article>}
         </div>
       </section>
 
