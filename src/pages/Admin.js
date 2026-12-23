@@ -67,8 +67,8 @@ function Admin() {
     for (const file of files) {
       const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
       const isVideo = file.type === 'video/mp4' || /\.mp4$/i.test(file.name);
-      if ((!isImage && !isVideo) || file.size > 20 * 1024 * 1024) {
-        setMessage(file.name + ' skipped: use JPG, PNG, WEBP or MP4 up to 20 MB.');
+      if ((!isImage && !isVideo) || file.size > 100 * 1024 * 1024) {
+        setMessage(file.name + ' skipped: use JPG, PNG, WEBP or MP4 up to 100 MB.');
         continue;
       }
       const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-');
@@ -137,7 +137,7 @@ function Admin() {
         <form className="admin-upload" onSubmit={upload}>
           <label htmlFor="photo-files">Add photographs or video</label>
           <input id="photo-files" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,.mp4" multiple onChange={e => setFiles(Array.from(e.target.files || []))} />
-          <small>JPG, PNG, WEBP or MP4 · Maximum 20 MB per file</small>
+          <small>JPG, PNG, WEBP or MP4 · Maximum 100 MB per file</small>
           <button type="submit" disabled={loading || !files.length}>{loading ? 'Please wait…' : 'Upload selected files'}</button>
         </form>
         {message && <p className="admin-message" role="status">{message}</p>}
