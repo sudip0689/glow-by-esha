@@ -39,7 +39,7 @@ function Admin() {
     if (error) setMessage(error.message);
     else setPhotos((data || []).filter(item => item.name && !item.name.startsWith('.')).map(item => ({
       name: item.name,
-      isVideo: /\\.(mp4|webm|mov)$/i.test(item.name),
+      isVideo: /\.(mp4|webm|mov)$/i.test(item.name),
       url: supabase.storage.from(PHOTO_BUCKET).getPublicUrl(folder + '/' + item.name).data.publicUrl
     })));
     setLoading(false);
@@ -66,7 +66,7 @@ function Admin() {
     let uploaded = 0;
     for (const file of files) {
       const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
-      const isVideo = file.type === 'video/mp4' || /\\.mp4$/i.test(file.name);
+      const isVideo = file.type === 'video/mp4' || /\.mp4$/i.test(file.name);
       if ((!isImage && !isVideo) || file.size > 20 * 1024 * 1024) {
         setMessage(file.name + ' skipped: use JPG, PNG, WEBP or MP4 up to 20 MB.');
         continue;
