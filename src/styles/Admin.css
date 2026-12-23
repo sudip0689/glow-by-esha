@@ -3,3 +3,5 @@
 /* Admin action: set the selected gallery image as the Meet Esha portrait */
 .admin-photo button:first-of-type{margin-bottom:8px;background:#6b3445;color:#fff;border:1px solid #6b3445}
 .admin-photo button:disabled{opacity:.55;cursor:wait}
+
+.admin-photo video{width:100%;aspect-ratio:3/4;object-fit:contain;display:block;background:#21171a}
